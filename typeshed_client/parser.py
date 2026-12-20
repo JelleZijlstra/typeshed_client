@@ -3,9 +3,9 @@
 import ast
 import logging
 import sys
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any, Callable, NamedTuple, NoReturn
+from typing import Any, NamedTuple, NoReturn
 
 from . import finder
 from .finder import ModulePath, SearchContext, get_search_context, parse_stub_file
