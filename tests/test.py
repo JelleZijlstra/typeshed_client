@@ -2,7 +2,7 @@ import ast
 import sys
 import unittest
 from pathlib import Path
-from typing import Any, ClassVar, Optional
+from typing import Any, ClassVar
 from unittest import mock
 
 import typeshed_client
@@ -103,7 +103,7 @@ class TestFinder(unittest.TestCase):
         self,
         name: str,
         version: PythonVersion,
-        expected: Optional[Path],
+        expected: Path | None,
         *,
         allow_py_files: bool = True,
     ) -> None:
