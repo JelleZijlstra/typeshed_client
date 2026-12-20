@@ -1,6 +1,6 @@
 """Module responsible for resolving names to the module they come from."""
 
-from typing import NamedTuple, Optional, Union
+from typing import NamedTuple
 
 from . import parser
 from .finder import ModulePath, SearchContext, get_search_context
@@ -11,11 +11,11 @@ class ImportedInfo(NamedTuple):
     info: parser.NameInfo
 
 
-ResolvedName = Union[ModulePath, ImportedInfo, parser.NameInfo, None]
+ResolvedName = ModulePath | ImportedInfo | parser.NameInfo | None
 
 
 class Resolver:
-    def __init__(self, search_context: Optional[SearchContext] = None) -> None:
+    def __init__(self, search_context: SearchContext | None = None) -> None:
         if search_context is None:
             search_context = get_search_context()
         self.ctx = search_context
@@ -56,7 +56,7 @@ class Module:
             self._name_cache[name] = self._uncached_get_name(name, resolver)
         return self._name_cache[name]
 
-    def get_dunder_all(self, resolver: Resolver) -> Optional[list[str]]:
+    def get_dunder_all(self, resolver: Resolver) -> list[str] | None:
         """Return the contents of __all__, or None if it does not exist."""
         resolved_name = self.get_name("__all__", resolver)
         if resolved_name is None:

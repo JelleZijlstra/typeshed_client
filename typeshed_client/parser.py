@@ -5,7 +5,7 @@ import logging
 import sys
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Callable, NamedTuple, NoReturn, Optional, Union
+from typing import Any, Callable, NamedTuple, NoReturn
 
 from . import finder
 from .finder import ModulePath, SearchContext, get_search_context, parse_stub_file
@@ -14,7 +14,7 @@ log = logging.getLogger(__name__)
 
 
 class InvalidStub(Exception):
-    def __init__(self, message: str, file_path: Optional[Path] = None) -> None:
+    def __init__(self, message: str, file_path: Path | None = None) -> None:
         if file_path is not None:
             message = f"{file_path}: {message}"
         super().__init__(message)
@@ -22,27 +22,27 @@ class InvalidStub(Exception):
 
 class ImportedName(NamedTuple):
     module_name: ModulePath
-    name: Optional[str] = None
+    name: str | None = None
 
 
 class OverloadedName(NamedTuple):
-    definitions: list[Union[ast.AST, ImportedName]]
+    definitions: list[ast.AST | ImportedName]
 
 
 class NameInfo(NamedTuple):
     name: str
     is_exported: bool
-    ast: Union[ast.AST, ImportedName, OverloadedName]
+    ast: ast.AST | ImportedName | OverloadedName
     # should be Optional[NameDict] but that needs a recursive type
-    child_nodes: Optional[dict[str, Any]] = None
+    child_nodes: dict[str, Any] | None = None
 
 
 NameDict = dict[str, NameInfo]
 
 
 def get_stub_names(
-    module_name: str, *, search_context: Optional[SearchContext] = None
-) -> Optional[NameDict]:
+    module_name: str, *, search_context: SearchContext | None = None
+) -> NameDict | None:
     """Given a module name, return a dictionary of names defined in that module."""
     if search_context is None:
         search_context = get_search_context()
@@ -131,8 +131,8 @@ def parse_ast(
 
 
 def get_import_star_names(
-    module_name: str, *, search_context: SearchContext, file_path: Optional[Path] = None
-) -> Optional[list[str]]:
+    module_name: str, *, search_context: SearchContext, file_path: Path | None = None
+) -> list[str] | None:
     name_dict = get_stub_names(module_name, search_context=search_context)
     if name_dict is None:
         return None
@@ -143,8 +143,8 @@ def get_import_star_names(
 
 
 def get_dunder_all_from_info(
-    info: NameInfo, file_path: Optional[Path] = None
-) -> Optional[list[str]]:
+    info: NameInfo, file_path: Path | None = None
+) -> list[str] | None:
     if isinstance(info.ast, OverloadedName):
         names = []
         for defn in info.ast.definitions:
@@ -160,7 +160,7 @@ def get_dunder_all_from_info(
     return _get_dunder_all_from_ast(info.ast)
 
 
-def _get_dunder_all_from_ast(node: ast.AST) -> Optional[list[str]]:
+def _get_dunder_all_from_ast(node: ast.AST) -> list[str] | None:
     if isinstance(node, (ast.Assign, ast.AugAssign)):
         rhs = node.value
     elif isinstance(node, (ast.List, ast.Tuple)):
@@ -307,7 +307,7 @@ class _NameExtractor(ast.NodeVisitor):
             for stmt in node.orelse:
                 yield from self.visit(stmt)
 
-    def _visit_condition(self, expr: ast.expr) -> Optional[bool]:
+    def _visit_condition(self, expr: ast.expr) -> bool | None:
         return evaluate_expression_truthiness(
             expr, ctx=self.ctx, file_path=self.file_path
         )
@@ -396,7 +396,7 @@ class _NameExtractor(ast.NodeVisitor):
                 return
             raise InvalidStub(f"Cannot handle node {ast.dump(node)}", self.file_path)
 
-    def _maybe_extract_dunder_all(self, node: ast.expr) -> Optional[NameInfo]:
+    def _maybe_extract_dunder_all(self, node: ast.expr) -> NameInfo | None:
         if not isinstance(node, ast.Call):
             return None
         if not isinstance(node.func, ast.Attribute):
@@ -429,7 +429,7 @@ class _NameExtractor(ast.NodeVisitor):
 
 def evaluate_expression_truthiness(
     expr: ast.expr, *, ctx: SearchContext, file_path: Path
-) -> Optional[bool]:
+) -> bool | None:
     """Attempt to statically evaluate the truthiness of the expression represented by ``expr``.
 
     This is useful for evaluating conditions that are used for branches in stubs, such as
@@ -462,7 +462,7 @@ def evaluate_expression_truthiness(
 
 
 class _LiteralEvalVisitor(ast.NodeVisitor):
-    def __init__(self, ctx: SearchContext, file_path: Optional[Path]) -> None:
+    def __init__(self, ctx: SearchContext, file_path: Path | None) -> None:
         self.ctx = ctx
         self.file_path = file_path
 
@@ -586,7 +586,7 @@ class _AssertFailed(Exception):
     """Raised when a top-level assert in a stub fails."""
 
 
-def _warn(message: str, ctx: SearchContext, file_path: Optional[Path]) -> None:
+def _warn(message: str, ctx: SearchContext, file_path: Path | None) -> None:
     if ctx.raise_on_warnings:
         raise InvalidStub(message, file_path)
     else:

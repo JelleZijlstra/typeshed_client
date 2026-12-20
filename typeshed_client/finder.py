@@ -9,7 +9,7 @@ import sys
 from collections.abc import Generator, Iterable, Sequence
 from functools import lru_cache
 from pathlib import Path
-from typing import TYPE_CHECKING, NamedTuple, NewType, Optional, Union
+from typing import TYPE_CHECKING, NamedTuple, NewType
 
 from typing_extensions import deprecated
 
@@ -42,10 +42,10 @@ class SearchContext(NamedTuple):
 
 def get_search_context(
     *,
-    typeshed: Optional[Path] = None,
-    search_path: Optional[Sequence[Path]] = None,
-    python_executable: Optional[str] = None,
-    version: Optional[PythonVersion] = None,
+    typeshed: Path | None = None,
+    search_path: Sequence[Path] | None = None,
+    python_executable: str | None = None,
+    version: PythonVersion | None = None,
     platform: str = sys.platform,
     raise_on_warnings: bool = False,
     allow_py_files: bool = False,
@@ -100,8 +100,8 @@ def get_search_context(
 
 
 def get_stub_file(
-    module_name: str, *, search_context: Optional[SearchContext] = None
-) -> Optional[Path]:
+    module_name: str, *, search_context: SearchContext | None = None
+) -> Path | None:
     """Return the path to the stub file for this module, if any."""
     if search_context is None:
         search_context = get_search_context()
@@ -109,8 +109,8 @@ def get_stub_file(
 
 
 def get_stub_ast(
-    module_name: str, *, search_context: Optional[SearchContext] = None
-) -> Optional[ast.Module]:
+    module_name: str, *, search_context: SearchContext | None = None
+) -> ast.Module | None:
     """Return the AST for the stub for the given module name."""
     path = get_stub_file(module_name, search_context=search_context)
     if path is None:
@@ -119,7 +119,7 @@ def get_stub_ast(
 
 
 def get_all_stub_files(
-    search_context: Optional[SearchContext] = None,
+    search_context: SearchContext | None = None,
 ) -> Iterable[tuple[str, Path]]:
     """Return paths to all stub files for a given Python version.
 
@@ -250,7 +250,7 @@ def safe_exists(path: Path) -> bool:
         return False
 
 
-def safe_is_dir(path: Union[Path, _DirEntry]) -> bool:
+def safe_is_dir(path: Path | _DirEntry) -> bool:
     """Return whether a path is a directory, assuming it isn't if we get an error."""
     try:
         return path.is_dir()
@@ -258,7 +258,7 @@ def safe_is_dir(path: Union[Path, _DirEntry]) -> bool:
         return False
 
 
-def safe_is_file(path: Union[Path, _DirEntry]) -> bool:
+def safe_is_file(path: Path | _DirEntry) -> bool:
     """Return whether a path is a file, assuming it isn't if we get an error."""
     try:
         return path.is_file()
@@ -277,7 +277,7 @@ def safe_scandir(path: "os.PathLike[str]") -> Iterable[_DirEntry]:
 
 def get_stub_file_name(
     module_name: ModulePath, search_context: SearchContext
-) -> Optional[Path]:
+) -> Path | None:
     # https://typing.python.org/en/latest/spec/distributing.html#import-resolution-ordering
     # typeshed_client doesn't support 1 (MYPYPATH equivalent) and 2 (user code)
     top_level_name, *rest = module_name
@@ -314,7 +314,7 @@ def get_stub_file_name(
 
 def _find_stub_in_typeshed(
     module_name: ModulePath, search_context: SearchContext
-) -> Optional[Path]:
+) -> Path | None:
     versions = get_typeshed_versions(search_context.typeshed)
     top_level_name = module_name[0]
     if top_level_name not in versions:
@@ -336,7 +336,7 @@ def _find_stub_in_typeshed(
 
 class _VersionData(NamedTuple):
     min: PythonVersion
-    max: Optional[PythonVersion]
+    max: PythonVersion | None
     # whether it is present in @python2
     in_python2: bool
 
@@ -371,9 +371,7 @@ def _parse_version(version: str) -> PythonVersion:
     return (int(major), int(minor))
 
 
-def _find_file_in_dir(
-    stubdir: Path, module: ModulePath, extension: str
-) -> Optional[Path]:
+def _find_file_in_dir(stubdir: Path, module: ModulePath, extension: str) -> Path | None:
     if not module:
         init_name = stubdir / f"__init__.{extension}"
         if safe_exists(init_name):
