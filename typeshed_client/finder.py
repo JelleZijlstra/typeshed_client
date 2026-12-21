@@ -230,27 +230,6 @@ def _get_all_stub_files_from_directory(
     return new_seen
 
 
-@lru_cache
-@deprecated(
-    "This function is not useful with the current layout of typeshed. "
-    "It may be removed from a future version of typeshed-client."
-)
-def get_search_path(typeshed_dir: Path, pyversion: tuple[int, int]) -> tuple[Path, ...]:
-    # mirrors default_lib_path in mypy/build.py
-    path: list[Path] = []
-
-    versions = [
-        f"{pyversion[0]}.{minor}" for minor in reversed(range(pyversion[1] + 1))
-    ]
-    # E.g. for Python 3.2, try 3.2/, 3.1/, 3.0/, 3/, 2and3/.
-    for version in [*versions, str(pyversion[0]), "2and3"]:
-        for lib_type in ("stdlib", "third_party"):
-            stubdir = typeshed_dir / lib_type / version
-            if safe_is_dir(stubdir):
-                path.append(stubdir)
-    return tuple(path)
-
-
 def safe_exists(path: Path) -> bool:
     """Return whether a path exists, assuming it doesn't if we get an error."""
     try:
