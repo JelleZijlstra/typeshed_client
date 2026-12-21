@@ -11,8 +11,6 @@ from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple, NewType
 
-from typing_extensions import deprecated
-
 PythonVersion = tuple[int, int]
 ModulePath = NewType("ModulePath", tuple[str, ...])
 
