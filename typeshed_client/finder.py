@@ -61,7 +61,8 @@ def get_search_context(
     - search_path: Sequence of directories in which to search for stubs. If this
       is not given, ``sys.path`` is used.
     - python_executable: Path to a Python executable that should be used to
-      find the search_path. The default is to use ``sys.executable``.
+      find the search_path. The default is to use ``sys.executable``, except on
+      WebAssembly platforms where the current ``sys.path`` is used directly.
     - version: Version of Python to use, as a two-tuple like (3, 9).
     - platform: Value to use for sys.platform in stubs, defaulting to the current
       process's value.
@@ -76,12 +77,20 @@ def get_search_context(
     if version is None:
         version = sys.version_info[:2]
     if search_path is None:
-        if python_executable is None:
-            python_executable = sys.executable
-        raw_path = subprocess.check_output(
-            [python_executable, "-c", "import sys, json; print(json.dumps(sys.path))"]
-        )
-        search_path = [Path(path) for path in json.loads(raw_path) if path]
+        if python_executable is None and sys.platform in ("wasi", "emscripten"):
+            # WebAssembly platforms do not support spawning subprocesses.
+            search_path = [Path(path) for path in sys.path if path]
+        else:
+            if python_executable is None:
+                python_executable = sys.executable
+            raw_path = subprocess.check_output(
+                [
+                    python_executable,
+                    "-c",
+                    "import sys, json; print(json.dumps(sys.path))",
+                ]
+            )
+            search_path = [Path(path) for path in json.loads(raw_path) if path]
     else:
         if python_executable is not None:
             raise ValueError("python_executable is ignored if search_path is given")

@@ -39,6 +39,65 @@ def get_context(
     )
 
 
+class TestSearchContext(unittest.TestCase):
+    def test_webassembly_search_path(self) -> None:
+        for platform in ("wasi", "emscripten"):
+            with (
+                self.subTest(platform=platform),
+                mock.patch.object(sys, "platform", platform),
+                mock.patch.object(sys, "path", ["", "one", "two"]),
+                mock.patch("subprocess.check_output") as check_output,
+            ):
+                ctx = get_search_context(typeshed=TEST_TYPESHED)
+                self.assertEqual(ctx.search_path, [Path("one"), Path("two")])
+                check_output.assert_not_called()
+
+    def test_explicit_python_executable(self) -> None:
+        with (
+            mock.patch.object(sys, "platform", "wasi"),
+            mock.patch(
+                "subprocess.check_output", return_value=b'["", "other"]'
+            ) as check_output,
+        ):
+            ctx = get_search_context(
+                typeshed=TEST_TYPESHED, python_executable="other-python"
+            )
+            self.assertEqual(ctx.search_path, [Path("other")])
+            check_output.assert_called_once_with(
+                ["other-python", "-c", "import sys, json; print(json.dumps(sys.path))"]
+            )
+
+    def test_native_search_path(self) -> None:
+        with (
+            mock.patch.object(sys, "platform", "linux"),
+            mock.patch(
+                "subprocess.check_output", return_value=b'["", "native"]'
+            ) as check_output,
+        ):
+            ctx = get_search_context(typeshed=TEST_TYPESHED, platform="wasi")
+            self.assertEqual(ctx.search_path, [Path("native")])
+            check_output.assert_called_once_with(
+                [sys.executable, "-c", "import sys, json; print(json.dumps(sys.path))"]
+            )
+
+    def test_explicit_search_path(self) -> None:
+        with (
+            mock.patch.object(sys, "platform", "wasi"),
+            mock.patch("subprocess.check_output") as check_output,
+        ):
+            ctx = get_search_context(
+                typeshed=TEST_TYPESHED, search_path=[Path("explicit")]
+            )
+            self.assertEqual(ctx.search_path, [Path("explicit")])
+            with self.assertRaises(ValueError):
+                get_search_context(
+                    typeshed=TEST_TYPESHED,
+                    search_path=[Path("explicit")],
+                    python_executable="other-python",
+                )
+            check_output.assert_not_called()
+
+
 class TestConditionEvaluation(unittest.TestCase):
     def evaluate(self, expression: str, ctx: SearchContext) -> bool:
         node = ast.parse(expression, mode="eval").body
