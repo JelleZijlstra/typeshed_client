@@ -47,7 +47,6 @@ setup(
     },
     license="MIT",
     packages=["typeshed_client"],
-    install_requires=["typing-extensions>=4.5.0"],
     package_data={"typeshed_client": list(find_bundled_files())},
     classifiers=[
         "Development Status :: 3 - Alpha",
