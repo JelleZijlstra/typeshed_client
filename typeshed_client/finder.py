@@ -89,9 +89,9 @@ def get_search_context(
                 ]
             )
             search_path = [Path(path) for path in json.loads(raw_path) if path]
-    else:
-        if python_executable is not None:
-            raise ValueError("python_executable is ignored if search_path is given")
+    elif python_executable is not None:
+        raise ValueError("python_executable is ignored if search_path is given")
+
     if typeshed is None:
         typeshed = find_typeshed()
     return SearchContext(
