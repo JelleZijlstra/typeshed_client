@@ -107,6 +107,11 @@ class. For example, given a ``resolver = typeshed_client.Resolver()``, you can
 call ``resolver.get_fully_qualified_name('collections.Set')`` to retrieve the
 ``NameInfo`` containing the AST node defining ``collections.Set`` in typeshed.
 
+For nested names, use a colon to separate the module from the name within it.
+For example, ``resolver.get_fully_qualified_name('imaplib:IMAP4.readonly')``
+looks up the ``readonly`` class defined inside ``IMAP4``. Without a colon,
+everything before the last dot is treated as the module name.
+
 Releasing
 ---------
 

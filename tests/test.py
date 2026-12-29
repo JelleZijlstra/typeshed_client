@@ -481,6 +481,31 @@ class TestResolver(unittest.TestCase):
 
         self.assertIsInstance(res.get_name(path, "var"), typeshed_client.NameInfo)
 
+    def test_nested_name(self) -> None:
+        res = typeshed_client.Resolver(get_context((3, 5)))
+        path = ModulePath(("subdir", "overloads"))
+        resolved = res.get_fully_qualified_name("subdir.overloads:Outer.Inner")
+        assert isinstance(resolved, typeshed_client.NameInfo)
+        self.assertIsInstance(resolved.ast, ast.ClassDef)
+        self.assertEqual(resolved.name, "Inner")
+        self.assertEqual(res.get_name(path, "Outer.Inner"), resolved)
+        self.assertIsInstance(
+            res.get_name(path, "Outer.Inner.attr"), typeshed_client.NameInfo
+        )
+        self.assertIsNone(res.get_fully_qualified_name("subdir.overloads.Outer.Inner"))
+        self.assertIsNone(res.get_name(path, "Outer.missing.attr"))
+        self.assertIsNone(res.get_name(path, "Outer.Inner.attr.missing"))
+
+    def test_nested_import(self) -> None:
+        res = typeshed_client.Resolver(get_context((3, 5)))
+        method = res.get_fully_qualified_name("simple:Cls.method")
+        assert isinstance(method, typeshed_client.NameInfo)
+        self.assertIsInstance(method.ast, ast.FunctionDef)
+        self.assertEqual(
+            res.get_fully_qualified_name("subdir:overloads.Cls.method"),
+            typeshed_client.ImportedInfo(ModulePath(("simple",)), method),
+        )
+
     def test_module(self) -> None:
         res = typeshed_client.Resolver(get_context((3, 5)))
         path = typeshed_client.ModulePath(("subdir",))
