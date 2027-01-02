@@ -1,3 +1,55 @@
+[project]
+name = "typeshed_client"
+description = "A library for accessing stubs in typeshed."
+readme = "README.rst"
+keywords = ["typeshed", "typing", "annotations"]
+authors = [
+    { name = "Jelle Zijlstra", email = "jelle.zijlstra@gmail.com" },
+]
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dynamic = ["version"]
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Software Development",
+]
+
+[project.urls]
+Homepage = "https://github.com/JelleZijlstra/typeshed_client"
+"Bug Tracker" = "https://github.com/JelleZijlstra/typeshed_client/issues"
+
+[build-system]
+requires = [
+    "setuptools>=77",
+]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["typeshed_client"]
+
+[tool.setuptools.package-data]
+typeshed_client = [
+    "py.typed",
+    "typeshed/**/*.pyi",
+    "typeshed/VERSIONS",
+    "typeshed/**/VERSIONS",
+]
+
+[tool.setuptools.dynamic]
+version = { attr = "typeshed_client.__version__" }
+
 [tool.black]
 target-version = ['py310', 'py311', 'py312', 'py313']
 include = '\.pyi?$'
@@ -13,13 +65,6 @@ force-exclude = '''
   | typeshed_client/typeshed
 )/
 '''
-
-[build-system]
-requires = [
-    "setuptools>=42",
-    "wheel"
-]
-build-backend = "setuptools.build_meta"
 
 [tool.mypy]
 strict_optional = true
